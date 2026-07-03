@@ -4,6 +4,7 @@ import { computeJourneyDistanceKm } from '../services/distance/computeJourneyDis
 import { computeProgress, ProgressResult } from '../progress/progressEngine';
 import { IHealthConnectService } from '../services/healthConnect/IHealthConnectService';
 import { JourneySession } from '../storage/types';
+import { loadCachedKm, saveCachedKm } from '../storage/distanceCache';
 
 export interface JourneyProgressHook {
   walkedKm: number;
@@ -36,6 +37,8 @@ export function useJourneyProgress(
   // Monotonic id so overlapping reads (foreground + tick + fresh-grant) don't
   // clobber each other: only the newest read is allowed to commit its result.
   const gen = useRef(0);
+  // Once a real read lands, the cached seed must never overwrite it.
+  const readLanded = useRef(false);
 
   const refresh = useCallback(async () => {
     if (!enabled) return;
@@ -46,8 +49,10 @@ export function useJourneyProgress(
       const km = await computeJourneyDistanceKm(sessions, hc);
       if (my !== gen.current) return; // superseded by a newer read
       lastKm.current = km;
+      readLanded.current = true;
       setWalkedKm(km);
       setHasRead(true);
+      saveCachedKm(km); // fire-and-forget: seeds the next app open
     } catch (e) {
       if (my !== gen.current) return;
       setError(e instanceof Error ? e.message : String(e));
@@ -60,6 +65,21 @@ export function useJourneyProgress(
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  // Show the last known distance instantly on open, so the header doesn't flash
+  // 0 km while the (slower) Health Connect read is in flight. Never overrides a
+  // read that has already landed.
+  useEffect(() => {
+    let cancelled = false;
+    loadCachedKm().then(cached => {
+      if (cancelled || cached == null || readLanded.current) return;
+      lastKm.current = cached;
+      setWalkedKm(cached);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Re-read whenever the app returns to the foreground.
   useEffect(() => {

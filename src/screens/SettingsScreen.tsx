@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Alert, Pressable, ScrollView, StatusBar, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StatusBar, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
@@ -27,6 +27,9 @@ const THEME_OPTIONS: { key: ThemeMode; label: string }[] = [
 
 const formatDate = (iso: string): string =>
   new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+
+const HEALTH_CONNECT_HELP_URL =
+  'https://support.google.com/googlehealth/answer/14506680?hl=en';
 
 const availabilityLabel: Record<string, string> = {
   available: 'Connected',
@@ -250,7 +253,7 @@ export function SettingsScreen({ navigation }: Props) {
             <View style={styles.switchRow}>
               <RowLabel
                 title="Background sync"
-                subtitle="Let the app read distance while it's closed (Android 15+)"
+                subtitle="Check distance and send milestone alerts even while the app is closed"
               />
               <Switch
                 value={settings.backgroundSyncEnabled}
@@ -259,6 +262,21 @@ export function SettingsScreen({ navigation }: Props) {
                 thumbColor={settings.backgroundSyncEnabled ? colors.accent : colors.surface}
               />
             </View>
+            {settings.backgroundSyncEnabled ? (
+              <>
+                <ThemedText variant="tiny" tone="inkFaint" style={styles.hcHint}>
+                  {'Checks run roughly every 30 min. Some phones (e.g. OPPO/ColorOS) ' +
+                    'throttle background apps, so alerts may be delayed. If they don’t ' +
+                    'arrive while the app is closed, allow Ring Journey to auto-start and ' +
+                    'turn off battery optimization for it.'}
+                </ThemedText>
+                <Pressable onPress={() => Linking.openSettings().catch(() => {})} hitSlop={8}>
+                  <ThemedText variant="tiny" tone="accent" style={styles.hcLink}>
+                    Open app settings →
+                  </ThemedText>
+                </Pressable>
+              </>
+            ) : null}
           </Card>
 
           {/* Health Connect */}
@@ -283,6 +301,15 @@ export function SettingsScreen({ navigation }: Props) {
                 </ThemedText>
               </Pressable>
             </View>
+            <ThemedText variant="tiny" tone="inkFaint" style={styles.hcHint}>
+              {'Distance is read from Health Connect. If it stays at 0 km, set up your activity ' +
+                'app (e.g. Google Health) to write steps & distance into Health Connect:'}
+            </ThemedText>
+            <Pressable onPress={() => Linking.openURL(HEALTH_CONNECT_HELP_URL).catch(() => {})} hitSlop={8}>
+              <ThemedText variant="tiny" tone="accent" style={styles.hcLink}>
+                How to use Health Connect with Google Health →
+              </ThemedText>
+            </Pressable>
           </Card>
 
           {/* Backup */}
@@ -327,7 +354,7 @@ export function SettingsScreen({ navigation }: Props) {
           {/* Info */}
           <View style={styles.info}>
             <ThemedText variant="caption" tone="inkSoft">
-              {`Distance walked: ${formatDistance(walkedKm, settings.unit)}`}
+              {`Distance walked: ${formatDistance(walkedKm, settings.unit, 2)}`}
             </ThemedText>
             <ThemedText variant="tiny" tone="inkFaint" style={styles.version}>
               Ring Journey · all data stored on this device
@@ -448,6 +475,8 @@ const makeStyles = (c: Palette) =>
       flexWrap: 'wrap',
       marginTop: spacing.sm,
     },
+    hcHint: { marginTop: spacing.md, lineHeight: 16 },
+    hcLink: { marginTop: spacing.sm },
     info: { marginTop: spacing.sm, paddingHorizontal: spacing.xs },
     version: { marginTop: spacing.sm },
   });

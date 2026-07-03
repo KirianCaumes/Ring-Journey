@@ -7,11 +7,17 @@ export function toUnit(km: number, unit: DistanceUnit): number {
   return unit === 'mi' ? km / KM_PER_MILE : km;
 }
 
-/** e.g. "1,204 km" / "748 mi" */
-export function formatDistance(km: number, unit: DistanceUnit): string {
+/** e.g. "1,204 km" / "748 mi"; pass `decimals` for a precise value like "5.47 km". */
+export function formatDistance(km: number, unit: DistanceUnit, decimals = 0): string {
   const value = toUnit(km, unit);
-  const rounded = Math.round(value);
-  return `${rounded.toLocaleString('en-US')} ${unit}`;
+  if (decimals <= 0) {
+    return `${Math.round(value).toLocaleString('en-US')} ${unit}`;
+  }
+  const precise = value.toLocaleString('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+  return `${precise} ${unit}`;
 }
 
 export function formatPercent(fraction: number): string {

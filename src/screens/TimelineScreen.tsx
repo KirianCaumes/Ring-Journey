@@ -204,7 +204,7 @@ function StatusBanners() {
       />
     );
   }
-  if (health.availability === 'available' && !health.granted) {
+  if (health.availability === 'available' && !health.granted && !health.checking) {
     return (
       <Banner
         icon="info"

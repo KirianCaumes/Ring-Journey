@@ -54,7 +54,7 @@ export function JourneyHeader({
 
       <View style={styles.statsRow}>
         <ThemedText variant="h1" tone="accent">
-          {formatDistance(walkedKm, unit)}
+          {formatDistance(walkedKm, unit, 2)}
         </ThemedText>
         <ThemedText variant="caption" tone="inkSoft" style={styles.ofTotal}>
           {`of ${formatDistance(totalKm, unit)} · ${formatPercent(overallPct)}`}

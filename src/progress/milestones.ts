@@ -19,3 +19,30 @@ export function landmarksBetween(
     m => m.landmark === true && m.absKm > prevKm && m.absKm <= newKm,
   );
 }
+
+export interface MilestonePlan {
+  /** The watermark to persist (advances only past crossed landmarks). */
+  watermark: number;
+  /** Landmarks just crossed — the ones to notify. Empty when seeding or none crossed. */
+  crossed: Milepost[];
+  /** True when this call initialised a missing watermark (no notifications). */
+  seeded: boolean;
+}
+
+/**
+ * Pure decision shared by the foreground hook and the background task: given the
+ * current played distance and the persisted watermark, decide which landmarks to
+ * announce and where the watermark should move. Mirrors the seed-then-advance
+ * rule in `useMilestoneNotifications`.
+ */
+export function planMilestones(
+  walkedKm: number,
+  watermarkKm: number | undefined,
+): MilestonePlan {
+  if (watermarkKm === undefined) {
+    return { watermark: walkedKm, crossed: [], seeded: true };
+  }
+  const crossed = landmarksBetween(watermarkKm, walkedKm);
+  // Advance only when a landmark was actually crossed (matches the hook).
+  return { watermark: crossed.length ? walkedKm : watermarkKm, crossed, seeded: false };
+}

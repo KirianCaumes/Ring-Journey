@@ -9,7 +9,7 @@ import { formatDistance, formatPercent, locationLine } from '../../utils/format'
 export interface ShareSummary {
   title: string;
   stageName: string;
-  distanceLabel: string; // e.g. "1,900 km"
+  distanceLabel: string; // walked, precise — e.g. "1,900.42 km"
   totalLabel: string; // e.g. "2,846 km"
   pctLabel: string; // e.g. "67%"
   nearLabel: string; // e.g. "Near Lothlórien"
@@ -24,7 +24,7 @@ export function buildShareSummary(
   return {
     title: 'Ring Journey',
     stageName: progress.currentStage.name,
-    distanceLabel: formatDistance(progress.walkedKm, unit),
+    distanceLabel: formatDistance(progress.walkedKm, unit, 2),
     totalLabel: formatDistance(progress.totalKm, unit),
     pctLabel: formatPercent(progress.overallPct),
     nearLabel: locationLine(progress.lastPassed, progress.next, progress.isComplete),

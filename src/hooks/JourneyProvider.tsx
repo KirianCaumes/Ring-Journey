@@ -14,6 +14,7 @@ import { NotificationService } from '../services/notifications/NotificationServi
 import { INotificationService } from '../services/notifications/INotificationService';
 import { ProgressResult } from '../progress/progressEngine';
 import { JourneyState } from '../storage/types';
+import { scheduleBackgroundSync } from '../services/backgroundSync/backgroundFetch';
 
 export interface JourneyContextValue {
   loaded: boolean;
@@ -65,6 +66,12 @@ export function JourneyProvider({ children, service, notifications }: JourneyPro
   useEffect(() => {
     if (enabled) refresh();
   }, [enabled, refresh]);
+
+  // Keep the periodic background-sync job aligned with the setting.
+  const backgroundSyncEnabled = state?.settings.backgroundSyncEnabled ?? false;
+  useEffect(() => {
+    if (loaded) scheduleBackgroundSync(backgroundSyncEnabled);
+  }, [loaded, backgroundSyncEnabled]);
 
   // Fire milestone notifications as landmarks are crossed (played distance only).
   useMilestoneNotifications({

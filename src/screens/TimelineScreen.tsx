@@ -11,11 +11,9 @@ import { CompletionCelebration } from '../components/timeline/CompletionCelebrat
 import { ShareCardModal } from '../components/share/ShareCardModal';
 import { Banner } from '../components/common/Banner';
 import { useJourney } from '../hooks/JourneyProvider';
-import { useNow } from '../hooks/useNow';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { useTheme } from '../theme/useTheme';
 import { shouldCelebrate } from '../progress/celebration';
-import { formatRelativeTime } from '../utils/format';
 import { isUnlocked } from '../data/characters';
 import { MILEPOSTS, STAGES, Stage, Milepost } from '../data/mileposts';
 
@@ -40,7 +38,7 @@ SECTIONS.forEach((s, sectionIndex) =>
 );
 
 export function TimelineScreen({ navigation }: TimelineScreenProps) {
-  const { progress, playing, health, state, lastUpdatedAt, refreshDistance } = useJourney();
+  const { progress, playing, health, state, refreshDistance } = useJourney();
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -51,9 +49,6 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
   );
   const { refreshing, onRefresh } = usePullToRefresh(run);
 
-  // "Updated Xm ago" label, aged once a minute so it stays accurate while idle.
-  const now = useNow();
-  const lastUpdatedLabel = lastUpdatedAt == null ? null : formatRelativeTime(lastUpdatedAt, now);
   const unit = state?.settings.unit ?? 'km';
   const started = (state?.sessions.length ?? 0) > 0;
   const walkedKm = progress.walkedKm;
@@ -137,7 +132,6 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
         unit={unit}
         playing={playing}
         started={started}
-        lastUpdatedLabel={lastUpdatedLabel}
         onOpenSettings={() => navigation.navigate('Settings')}
         onShare={() => setShareOpen(true)}
       />

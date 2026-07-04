@@ -13,8 +13,6 @@ export interface JourneyProgressHook {
   /** True once at least one distance read has succeeded (0 km counts). */
   hasRead: boolean;
   error: string | null;
-  /** Epoch ms of the last successful read; null until one has landed. */
-  lastUpdatedAt: number | null;
   refresh: () => Promise<void>;
 }
 
@@ -35,7 +33,6 @@ export function useJourneyProgress(
   const [loading, setLoading] = useState(false);
   const [hasRead, setHasRead] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
   const lastKm = useRef(0);
   // Monotonic id so overlapping reads (foreground + tick + fresh-grant) don't
   // clobber each other: only the newest read is allowed to commit its result.
@@ -55,7 +52,6 @@ export function useJourneyProgress(
       readLanded.current = true;
       setWalkedKm(km);
       setHasRead(true);
-      setLastUpdatedAt(Date.now()); // only on success → reflects the last good read
       saveCachedKm(km); // fire-and-forget: seeds the next app open
     } catch (e) {
       if (my !== gen.current) return;
@@ -102,5 +98,5 @@ export function useJourneyProgress(
 
   const progress = useMemo(() => computeProgress(walkedKm), [walkedKm]);
 
-  return { walkedKm, progress, loading, hasRead, error, lastUpdatedAt, refresh };
+  return { walkedKm, progress, loading, hasRead, error, refresh };
 }

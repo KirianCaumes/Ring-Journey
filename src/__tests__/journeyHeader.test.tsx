@@ -19,22 +19,22 @@ const baseProps = {
   onShare: () => {},
 };
 
-function renderHeader(lastUpdatedLabel: string | null): string {
+function render(): string {
   let tree!: TestRenderer.ReactTestRenderer;
   act(() => {
-    tree = TestRenderer.create(
-      <JourneyHeader {...baseProps} lastUpdatedLabel={lastUpdatedLabel} />,
-    );
+    tree = TestRenderer.create(<JourneyHeader {...baseProps} />);
   });
   return JSON.stringify(tree.toJSON());
 }
 
-describe('JourneyHeader sync indicator', () => {
-  it('shows the "Updated" line when a label is provided', () => {
-    expect(renderHeader('just now')).toContain('Updated just now');
+describe('JourneyHeader', () => {
+  it('renders the title and walked distance', () => {
+    const json = render();
+    expect(json).toContain('Ring Journey');
+    expect(json).toContain('km');
   });
 
-  it('hides the "Updated" line before the first read (label null)', () => {
-    expect(renderHeader(null)).not.toContain('Updated');
+  it('does not render an "Updated" sync line', () => {
+    expect(render()).not.toContain('Updated');
   });
 });

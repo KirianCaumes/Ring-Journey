@@ -43,37 +43,38 @@ function render(hc: MockHealthConnectService, sessions: JourneySession[], enable
   return holder;
 }
 
-describe('useJourneyProgress lastUpdatedAt', () => {
+describe('useJourneyProgress reads', () => {
   beforeEach(() => mockStore.clear());
 
-  it('records a lastUpdatedAt timestamp after a successful read', async () => {
+  it('records a distance after a successful read', async () => {
     const hc = new MockHealthConnectService({ kmPerHour: 1 });
     const holder = render(hc, CLOSED, true);
     await act(async () => {
       await flush();
     });
     expect(holder.current.hasRead).toBe(true);
-    expect(typeof holder.current.lastUpdatedAt).toBe('number');
+    expect(holder.current.walkedKm).toBeGreaterThan(0);
   });
 
-  it('leaves lastUpdatedAt null when the read fails', async () => {
+  it('surfaces an error and stays at 0 km when the first read fails', async () => {
     const hc = new MockHealthConnectService({ throwOnRead: true });
     const holder = render(hc, CLOSED, true);
     await act(async () => {
       await flush();
     });
     expect(holder.current.error).toBeTruthy();
-    expect(holder.current.lastUpdatedAt).toBeNull();
+    expect(holder.current.hasRead).toBe(false);
+    expect(holder.current.walkedKm).toBe(0);
   });
 
-  it('keeps the last good lastUpdatedAt when a later read fails', async () => {
+  it('keeps the last good distance when a later read fails', async () => {
     const hc = new MockHealthConnectService({ kmPerHour: 1 });
     const holder = render(hc, CLOSED, true);
     await act(async () => {
       await flush();
     });
-    const firstStamp = holder.current.lastUpdatedAt;
-    expect(typeof firstStamp).toBe('number');
+    const firstKm = holder.current.walkedKm;
+    expect(firstKm).toBeGreaterThan(0);
 
     hc.readDistanceKm = async () => {
       throw new HCError('read_failed', 'later failure');
@@ -83,6 +84,6 @@ describe('useJourneyProgress lastUpdatedAt', () => {
       await flush();
     });
     expect(holder.current.error).toBeTruthy();
-    expect(holder.current.lastUpdatedAt).toBe(firstStamp);
+    expect(holder.current.walkedKm).toBe(firstKm);
   });
 });

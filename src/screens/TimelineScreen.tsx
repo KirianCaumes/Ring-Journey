@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { SectionList, StatusBar, StyleSheet, View } from 'react-native';
+import { RefreshControl, SectionList, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
@@ -11,8 +11,11 @@ import { CompletionCelebration } from '../components/timeline/CompletionCelebrat
 import { ShareCardModal } from '../components/share/ShareCardModal';
 import { Banner } from '../components/common/Banner';
 import { useJourney } from '../hooks/JourneyProvider';
+import { useNow } from '../hooks/useNow';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { useTheme } from '../theme/useTheme';
 import { shouldCelebrate } from '../progress/celebration';
+import { formatRelativeTime } from '../utils/format';
 import { isUnlocked } from '../data/characters';
 import { MILEPOSTS, STAGES, Stage, Milepost } from '../data/mileposts';
 
@@ -37,9 +40,20 @@ SECTIONS.forEach((s, sectionIndex) =>
 );
 
 export function TimelineScreen({ navigation }: TimelineScreenProps) {
-  const { progress, playing, health, state } = useJourney();
+  const { progress, playing, health, state, lastUpdatedAt, refreshDistance } = useJourney();
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
+
+  // Pull-to-refresh: force a Health Connect re-read and re-check permission.
+  const run = useCallback(
+    () => Promise.all([refreshDistance(), health.refresh()]),
+    [refreshDistance, health],
+  );
+  const { refreshing, onRefresh } = usePullToRefresh(run);
+
+  // "Updated Xm ago" label, aged once a minute so it stays accurate while idle.
+  const now = useNow();
+  const lastUpdatedLabel = lastUpdatedAt == null ? null : formatRelativeTime(lastUpdatedAt, now);
   const unit = state?.settings.unit ?? 'km';
   const started = (state?.sessions.length ?? 0) > 0;
   const walkedKm = progress.walkedKm;
@@ -123,6 +137,7 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
         unit={unit}
         playing={playing}
         started={started}
+        lastUpdatedLabel={lastUpdatedLabel}
         onOpenSettings={() => navigation.navigate('Settings')}
         onShare={() => setShareOpen(true)}
       />
@@ -145,6 +160,15 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
           renderSectionHeader={renderSectionHeader}
           ListHeaderComponent={header}
           stickySectionHeadersEnabled
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.accent}
+              colors={[colors.accent]}
+              progressBackgroundColor={colors.headerBg}
+            />
+          }
           extraData={`${walkedKm}|${currentId}|${unit}|${character}|${health.granted}`}
           initialNumToRender={20}
           windowSize={11}

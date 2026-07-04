@@ -14,6 +14,8 @@ export interface JourneyHeaderProps {
   unit: DistanceUnit;
   playing: boolean;
   started: boolean;
+  /** Relative-time label for the last successful read, or null to hide it. */
+  lastUpdatedLabel: string | null;
   onOpenSettings: () => void;
   onShare: () => void;
 }
@@ -23,6 +25,7 @@ export function JourneyHeader({
   unit,
   playing,
   started,
+  lastUpdatedLabel,
   onOpenSettings,
   onShare,
 }: JourneyHeaderProps) {
@@ -74,6 +77,15 @@ export function JourneyHeader({
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${Math.round(overallPct * 100)}%` }]} />
       </View>
+
+      {lastUpdatedLabel ? (
+        <View style={styles.updatedRow}>
+          <Glyph name="refresh" size={12} color={colors.textFaint} />
+          <ThemedText variant="caption" tone="inkFaint" style={styles.updatedText}>
+            {`Updated ${lastUpdatedLabel}`}
+          </ThemedText>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -104,4 +116,6 @@ const makeStyles = (c: Palette) =>
       borderColor: c.hairline,
     },
     fill: { height: '100%', backgroundColor: c.accent, borderRadius: radii.pill },
+    updatedRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
+    updatedText: { marginLeft: spacing.xs },
   });

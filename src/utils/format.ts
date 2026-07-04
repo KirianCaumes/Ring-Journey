@@ -24,6 +24,23 @@ export function formatPercent(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
 }
 
+/**
+ * Coarse "time since" label for the last successful sync, e.g. "just now",
+ * "5m ago", "2h ago", "yesterday", "3d ago". Pure (takes `nowMs`) so it's
+ * deterministic and unit-testable. A future `fromMs` (clock skew) reads as
+ * "just now".
+ */
+export function formatRelativeTime(fromMs: number, nowMs: number): string {
+  const s = Math.max(0, Math.round((nowMs - fromMs) / 1000));
+  if (s < 45) return 'just now';
+  const min = Math.round(s / 60);
+  if (min < 60) return `${min}m ago`;
+  const hr = Math.round(s / 3600);
+  if (hr < 24) return `${hr}h ago`;
+  if (s < 48 * 3600) return 'yesterday';
+  return `${Math.round(s / 86400)}d ago`;
+}
+
 /** Short place name for the header, trimmed from a milepost description. */
 export function shortName(m: Milepost | null): string {
   if (!m) return '';

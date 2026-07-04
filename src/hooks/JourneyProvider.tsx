@@ -27,6 +27,8 @@ export interface JourneyContextValue {
   walkedKm: number;
   loadingDistance: boolean;
   distanceError: string | null;
+  /** Epoch ms of the last successful distance read; null until one lands. */
+  lastUpdatedAt: number | null;
   refreshDistance: () => Promise<void>;
 }
 
@@ -55,12 +57,8 @@ export function JourneyProvider({ children, service, notifications }: JourneyPro
 
   const sessions = state?.sessions ?? [];
   const enabled = health.availability === 'available' && health.granted;
-  const { walkedKm, progress, loading, hasRead, error, refresh } = useJourneyProgress(
-    sessions,
-    hc,
-    enabled,
-    playing,
-  );
+  const { walkedKm, progress, loading, hasRead, error, lastUpdatedAt, refresh } =
+    useJourneyProgress(sessions, hc, enabled, playing);
 
   // Re-read distance once permission is freshly granted.
   useEffect(() => {
@@ -96,9 +94,10 @@ export function JourneyProvider({ children, service, notifications }: JourneyPro
       walkedKm,
       loadingDistance: loading,
       distanceError: error,
+      lastUpdatedAt,
       refreshDistance: refresh,
     }),
-    [loaded, state, playing, actions, health, notifier, progress, walkedKm, loading, error, refresh],
+    [loaded, state, playing, actions, health, notifier, progress, walkedKm, loading, error, lastUpdatedAt, refresh],
   );
 
   return <JourneyContext.Provider value={value}>{children}</JourneyContext.Provider>;

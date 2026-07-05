@@ -8,6 +8,8 @@ export type GlyphName =
   | 'pause'
   | 'cog'
   | 'chevron-left'
+  | 'chevron-up'
+  | 'locate'
   | 'info'
   | 'refresh'
   | 'alert'
@@ -98,6 +100,22 @@ export function Glyph({ name, size = 24, color, strokeWidth = 2 }: GlyphProps) {
     }
     case 'chevron-left':
       body = <Polyline points="15,5 8,12 15,19" {...stroke} />;
+      break;
+    case 'chevron-up':
+      body = <Polyline points="5,15 12,8 19,15" {...stroke} />;
+      break;
+    case 'locate':
+      // Crosshair — reads as "recenter / find me".
+      body = (
+        <G {...stroke}>
+          <Circle cx={12} cy={12} r={5} />
+          <Line x1={12} y1={1.5} x2={12} y2={4} />
+          <Line x1={12} y1={20} x2={12} y2={22.5} />
+          <Line x1={1.5} y1={12} x2={4} y2={12} />
+          <Line x1={20} y1={12} x2={22.5} y2={12} />
+          <Circle cx={12} cy={12} r={0.6} fill={c} />
+        </G>
+      );
       break;
     case 'info':
       body = (

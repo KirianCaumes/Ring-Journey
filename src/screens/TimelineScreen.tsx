@@ -1,5 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshControl, SectionList, StatusBar, StyleSheet, View } from 'react-native';
+import {
+  LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  RefreshControl,
+  SectionList,
+  StatusBar,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
@@ -10,12 +19,15 @@ import { MilepostNode } from '../components/timeline/MilepostNode';
 import { CompletionCelebration } from '../components/timeline/CompletionCelebration';
 import { ShareCardModal } from '../components/share/ShareCardModal';
 import { Banner } from '../components/common/Banner';
+import { ThemedText } from '../components/common/ThemedText';
+import { TimelineControls, CONTROLS_CLEARANCE } from '../components/timeline/TimelineControls';
 import { useJourney } from '../hooks/JourneyProvider';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { useTheme } from '../theme/useTheme';
 import { shouldCelebrate } from '../progress/celebration';
 import { isUnlocked } from '../data/characters';
 import { MILEPOSTS, STAGES, Stage, Milepost } from '../data/mileposts';
+import { spacing } from '../theme/spacing';
 
 interface SectionData {
   stage: Stage;
@@ -65,8 +77,13 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
   }, [progress.isComplete]);
 
   const listRef = useRef<SectionList<Milepost, SectionData>>(null);
-  const prevId = useRef<string | null>(null);
-  const didMount = useRef(false);
+
+  // Whether the full JourneyHeader has scrolled out of view. Drives the
+  // back-to-top button. `scrolledRef` mirrors it for the throttled onScroll
+  // guard so we only setState on a threshold crossing.
+  const [scrolled, setScrolled] = useState(false);
+  const scrolledRef = useRef(false);
+  const headerHeight = useRef(180); // measured via onLayout; fallback until then
 
   const scrollToCurrent = useCallback(
     (animated: boolean) => {
@@ -76,8 +93,11 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
       try {
         listRef.current?.scrollToLocation({
           sectionIndex: loc.sectionIndex,
-          itemIndex: loc.itemIndex,
-          viewPosition: 0.4,
+          // A section's sticky header is index 0, so +1 targets the item itself.
+          itemIndex: loc.itemIndex + 1,
+          // Land the current step flush under the sticky StageHeader, which
+          // scrollToLocation already accounts for.
+          viewPosition: 0,
           animated,
         });
       } catch {
@@ -87,17 +107,27 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
     [currentId],
   );
 
-  useEffect(() => {
-    if (!didMount.current) {
-      didMount.current = true;
-      prevId.current = currentId;
-      return;
+  const scrollToTop = useCallback(() => {
+    listRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated: true });
+  }, []);
+
+  const onHeaderLayout = useCallback((e: LayoutChangeEvent) => {
+    headerHeight.current = e.nativeEvent.layout.height;
+  }, []);
+
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y;
+    // Reveal the back-to-top button once the full header has scrolled away;
+    // hysteresis avoids flicker at the boundary.
+    const threshold = headerHeight.current;
+    if (!scrolledRef.current && y >= threshold) {
+      scrolledRef.current = true;
+      setScrolled(true);
+    } else if (scrolledRef.current && y < threshold - 8) {
+      scrolledRef.current = false;
+      setScrolled(false);
     }
-    if (prevId.current === currentId) return;
-    prevId.current = currentId;
-    const t = setTimeout(() => scrollToCurrent(true), 350);
-    return () => clearTimeout(t);
-  }, [currentId, scrollToCurrent]);
+  }, []);
 
   const renderItem = useCallback(
     ({ item, index, section }: { item: Milepost; index: number; section: SectionData }) => (
@@ -126,7 +156,7 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
   );
 
   const header = (
-    <View>
+    <View onLayout={onHeaderLayout}>
       <JourneyHeader
         progress={progress}
         unit={unit}
@@ -136,6 +166,18 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
         onShare={() => setShareOpen(true)}
       />
       <StatusBanners />
+    </View>
+  );
+
+  // Fills the space the floating controls would otherwise leave blank at the end
+  // of the list, and gives the journey a quiet sign-off. Its height clears the
+  // controls so the final mileposts stay readable above them.
+  const footer = (
+    <View style={[styles.footer, { minHeight: CONTROLS_CLEARANCE + insets.bottom }]}>
+      <View style={[styles.footerRule, { backgroundColor: colors.hairline }]} />
+      <ThemedText variant="tiny" tone="inkFaint" style={styles.footerText}>
+        The Road goes ever on and on…
+      </ThemedText>
     </View>
   );
 
@@ -153,6 +195,7 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
           renderItem={renderItem}
           renderSectionHeader={renderSectionHeader}
           ListHeaderComponent={header}
+          ListFooterComponent={footer}
           stickySectionHeadersEnabled
           refreshControl={
             <RefreshControl
@@ -167,11 +210,19 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
           initialNumToRender={20}
           windowSize={11}
           removeClippedSubviews
-          style={{ backgroundColor: colors.bg }}
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          style={[styles.list, { backgroundColor: colors.bg }]}
           onScrollToIndexFailed={() => {
             setTimeout(() => scrollToCurrent(true), 400);
           }}
+        />
+        <TimelineControls
+          onScrollCurrent={() => scrollToCurrent(true)}
+          onScrollTop={scrollToTop}
+          showCurrent={currentId != null}
+          showTop={scrolled}
+          bottomInset={insets.bottom}
         />
       </SafeAreaView>
       {shouldCelebrate(progress, celebrationDismissed) ? (
@@ -261,5 +312,13 @@ function StatusBanners() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { paddingBottom: 32 },
+  list: { flex: 1 },
+  footer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+  },
+  footerRule: { width: 40, height: 1 },
+  footerText: { letterSpacing: 0.5 },
 });

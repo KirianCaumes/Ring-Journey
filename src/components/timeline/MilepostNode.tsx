@@ -28,7 +28,7 @@ export interface MilepostNodeProps {
   isLast: boolean;
 }
 
-const RAIL_GAP = 10; // gap between the rail and the node marker
+const RAIL_GAP = 6; // gap between the rail and the node marker
 const MARKER_SIZE = 34;
 
 function MilepostNodeBase({

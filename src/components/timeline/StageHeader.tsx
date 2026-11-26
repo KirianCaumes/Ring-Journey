@@ -50,9 +50,13 @@ const makeStyles = (c: Palette) =>
       minHeight: layout.stageHeaderHeight,
       backgroundColor: c.headerBg,
       justifyContent: 'center',
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: spacing.sm,
       paddingHorizontal: spacing.lg,
     },
-    row: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm },
     titles: { marginLeft: spacing.md, flex: 1 },
     rule: { height: 1, backgroundColor: c.hairline },
     // The bottom rule doubles as the stage's progress bar.

@@ -1,12 +1,12 @@
 /**
  * Floating navigation controls for the timeline, anchored to the bottom-right.
  * "Jump to current" recentres the list on the walker's current milepost;
- * "Back to top" returns to the full JourneyHeader. Each button is shown only
+ * "Back to top" returns to the full JourneyHeader. Each button fades in only
  * when it's useful, so the cluster stays out of the way when there's nothing
  * to do. Purely presentational — the imperative scrolling lives in the screen.
  */
-import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Animated, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Glyph } from '../common/Glyph';
 import { useTheme } from '../../theme/useTheme';
 import { Palette } from '../../theme/palette';
@@ -32,6 +32,61 @@ export const CONTROL_BUTTON_SIZE = 48;
 export const CONTROLS_CLEARANCE =
   spacing.lg + CONTROL_BUTTON_SIZE * 2 + spacing.sm + spacing.lg;
 
+function Control({
+  visible,
+  onPress,
+  label,
+  style,
+  children,
+}: {
+  visible: boolean;
+  onPress: () => void;
+  label: string;
+  style: StyleProp<ViewStyle>;
+  children: React.ReactNode;
+}) {
+  const shown = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(shown, {
+      toValue: visible ? 1 : 0,
+      duration: 200,
+      useNativeDriver: false, // height can't run on the native driver
+    }).start();
+  }, [visible, shown]);
+
+  return (
+    <Animated.View
+      pointerEvents={visible ? 'box-none' : 'none'}
+      importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
+      style={[
+        slot.base,
+        {
+          // The slot collapses too, so the other button glides into place.
+          height: shown.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0, CONTROL_BUTTON_SIZE + spacing.sm],
+          }),
+          opacity: shown,
+          transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
+        },
+      ]}>
+      <Pressable
+        onPress={onPress}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={({ pressed }) => [style, pressed && slot.pressed]}>
+        {children}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+const slot = StyleSheet.create({
+  base: { justifyContent: 'flex-end' },
+  pressed: { opacity: 0.6 },
+});
+
 function TimelineControlsBase({
   onScrollCurrent,
   onScrollTop,
@@ -42,30 +97,22 @@ function TimelineControlsBase({
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
-  if (!showCurrent && !showTop) return null;
-
   return (
     <View style={[styles.cluster, { bottom: bottomInset + spacing.lg }]} pointerEvents="box-none">
-      {showCurrent ? (
-        <Pressable
-          onPress={onScrollCurrent}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Jump to current position"
-          style={({ pressed }) => [styles.button, styles.primary, pressed && styles.pressed]}>
-          <Glyph name="locate" size={24} color={colors.onAccent} />
-        </Pressable>
-      ) : null}
-      {showTop ? (
-        <Pressable
-          onPress={onScrollTop}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Scroll to top"
-          style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-          <Glyph name="chevron-up" size={24} color={colors.text} />
-        </Pressable>
-      ) : null}
+      <Control
+        visible={showCurrent}
+        onPress={onScrollCurrent}
+        label="Jump to current position"
+        style={[styles.button, styles.primary]}>
+        <Glyph name="locate" size={24} color={colors.onAccent} />
+      </Control>
+      <Control
+        visible={showTop}
+        onPress={onScrollTop}
+        label="Scroll to top"
+        style={styles.button}>
+        <Glyph name="chevron-up" size={24} color={colors.text} />
+      </Control>
     </View>
   );
 }
@@ -76,7 +123,6 @@ const makeStyles = (c: Palette) =>
       position: 'absolute',
       right: spacing.lg,
       alignItems: 'center',
-      gap: spacing.sm,
     },
     button: {
       width: CONTROL_BUTTON_SIZE,
@@ -90,7 +136,6 @@ const makeStyles = (c: Palette) =>
       elevation: 3,
     },
     primary: { backgroundColor: c.accent, borderColor: c.accentDeep },
-    pressed: { opacity: 0.6 },
   });
 
 export const TimelineControls = React.memo(TimelineControlsBase);

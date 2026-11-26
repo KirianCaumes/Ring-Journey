@@ -22,7 +22,7 @@ export const radii = {
  * scrollToLocation + onScrollToIndexFailed instead.
  */
 export const layout = {
-  nodeHeight: 88,
+  nodeHeight: 64,
   stageHeaderHeight: 64,
   railGutter: 56, // left column width holding the rail + node dot/icon
   dotSize: 16,

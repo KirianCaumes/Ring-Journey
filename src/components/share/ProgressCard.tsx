@@ -59,10 +59,10 @@ export function ProgressCard({ character, progress, unit, dateISO }: ProgressCar
       </ThemedText>
 
       <View style={styles.footer}>
-        <ThemedText variant="tiny" tone="inkFaint">
+        <ThemedText variant="tiny" tone="inkSoft">
           {s.dateLabel}
         </ThemedText>
-        <ThemedText variant="tiny" tone="inkFaint">
+        <ThemedText variant="tiny" tone="inkSoft">
           Ring Journey
         </ThemedText>
       </View>

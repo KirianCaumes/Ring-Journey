@@ -3,18 +3,20 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '../common/ThemedText';
 import { MapIcon } from '../common/MapIcon';
 import { Stage, STAGE_EMBLEM } from '../../data/mileposts';
+import { DistanceUnit } from '../../storage/types';
 import { useTheme } from '../../theme/useTheme';
 import { Palette } from '../../theme/palette';
 import { spacing, layout } from '../../theme/spacing';
-import { formatPercent } from '../../utils/format';
+import { formatDistance, formatPercent } from '../../utils/format';
 
 export interface StageHeaderProps {
   stage: Stage;
   stagePct: number;
   reached: boolean;
+  unit: DistanceUnit;
 }
 
-function StageHeaderBase({ stage, stagePct, reached }: StageHeaderProps) {
+function StageHeaderBase({ stage, stagePct, reached, unit }: StageHeaderProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
@@ -30,12 +32,14 @@ function StageHeaderBase({ stage, stagePct, reached }: StageHeaderProps) {
           <ThemedText variant="h1" tone="ink">
             {stage.name}
           </ThemedText>
-          <ThemedText variant="tiny" tone="inkSoft">
-            {`STAGE ${stage.stage} · ${stage.lengthKm} KM · ${formatPercent(stagePct)}`}
+          <ThemedText variant="caption" tone="inkSoft">
+            {`Stage ${stage.stage} · ${formatDistance(stage.lengthKm, unit)} · ${formatPercent(stagePct)}`}
           </ThemedText>
         </View>
       </View>
-      <View style={styles.rule} />
+      <View style={styles.progress}>
+        <View style={[styles.progressFill, { width: `${stagePct * 100}%` }]} />
+      </View>
     </View>
   );
 }
@@ -43,7 +47,7 @@ function StageHeaderBase({ stage, stagePct, reached }: StageHeaderProps) {
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
     wrap: {
-      height: layout.stageHeaderHeight,
+      minHeight: layout.stageHeaderHeight,
       backgroundColor: c.headerBg,
       justifyContent: 'center',
       paddingHorizontal: spacing.lg,
@@ -51,6 +55,9 @@ const makeStyles = (c: Palette) =>
     row: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm },
     titles: { marginLeft: spacing.md, flex: 1 },
     rule: { height: 1, backgroundColor: c.hairline },
+    // The bottom rule doubles as the stage's progress bar.
+    progress: { height: 2, backgroundColor: c.hairline },
+    progressFill: { height: '100%', backgroundColor: c.accent },
   });
 
 export const StageHeader = React.memo(StageHeaderBase);

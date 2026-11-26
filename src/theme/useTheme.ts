@@ -1,13 +1,7 @@
-/**
- * Resolves the active palette from the user's theme-mode setting and the OS
- * color scheme. No separate provider — it reads the existing JourneyProvider.
- */
-import { useMemo } from 'react';
-import { useColorScheme } from 'react-native';
-import { useJourney } from '../hooks/JourneyProvider';
+/** Own context (fed by JourneyProvider) so themed components don't re-render on every distance read. */
+import { createContext, useContext } from 'react';
 import { ThemeMode } from '../storage/types';
-import { Palette, lightColors, darkColors } from './palette';
-import { stageTint } from './stageTint';
+import { Palette } from './palette';
 
 export interface Theme {
   colors: Palette;
@@ -16,25 +10,10 @@ export interface Theme {
   setMode: (mode: ThemeMode) => void;
 }
 
+export const ThemeContext = createContext<Theme | null>(null);
+
 export function useTheme(): Theme {
-  const { state, actions, progress } = useJourney();
-  const system = useColorScheme();
-  const mode: ThemeMode = state?.settings.themeMode ?? 'system';
-  const scheme: 'light' | 'dark' =
-    mode === 'system' ? (system === 'dark' ? 'dark' : 'light') : mode;
-  const stage = progress.currentStage.stage;
-  // Shift the accent to match where the traveller currently is on the road.
-  // Memoized so `colors` keeps a stable identity across renders (only scheme or
-  // stage can change it) — otherwise every `useMemo(() => makeStyles(colors))`
-  // downstream cache-misses and rebuilds its StyleSheet on every re-render.
-  const colors = useMemo(
-    () => stageTint(scheme === 'dark' ? darkColors : lightColors, scheme, stage),
-    [scheme, stage],
-  );
-  return {
-    colors,
-    scheme,
-    mode,
-    setMode: actions.setThemeMode,
-  };
+  const theme = useContext(ThemeContext);
+  if (!theme) throw new Error('useTheme must be used within a JourneyProvider');
+  return theme;
 }

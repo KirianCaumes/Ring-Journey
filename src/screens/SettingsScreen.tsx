@@ -108,7 +108,12 @@ export function SettingsScreen({ navigation }: Props) {
       />
       <SafeAreaView style={[styles.safe, { backgroundColor: colors.headerBg }]} edges={['top']}>
         <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.back}>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            style={styles.back}>
             <Glyph name="chevron-left" size={26} color={colors.text} />
           </Pressable>
           <ThemedText variant="display" tone="ink">
@@ -120,7 +125,7 @@ export function SettingsScreen({ navigation }: Props) {
           style={{ backgroundColor: colors.bg }}
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
           {/* Journey (play/pause) */}
-          <Card colors={colors}>
+          <View style={styles.card}>
             <RowLabel
               title="Journey"
               subtitle="Press Play to begin — the app counts your walking from now onward. Pause any time; paused time doesn't advance your journey."
@@ -128,6 +133,7 @@ export function SettingsScreen({ navigation }: Props) {
             <View style={styles.journeyRow}>
               <Pressable
                 onPress={actions.toggle}
+                accessibilityRole="button"
                 style={({ pressed }) => [
                   styles.playBtn,
                   { backgroundColor: pressed ? colors.accentDeep : colors.accent },
@@ -142,16 +148,16 @@ export function SettingsScreen({ navigation }: Props) {
                   {!began ? 'Not started' : playing ? 'Walking' : 'Paused'}
                 </ThemedText>
                 {began ? (
-                  <ThemedText variant="tiny" tone="inkFaint">
+                  <ThemedText variant="tiny" tone="inkSoft">
                     {`Began ${formatDate(began)}`}
                   </ThemedText>
                 ) : null}
               </View>
             </View>
-          </Card>
+          </View>
 
           {/* Character */}
-          <Card colors={colors}>
+          <View style={styles.card}>
             <RowLabel title="Character" subtitle="Who walks the road on your timeline" />
             <View style={styles.charRow}>
               {CHARACTER_ORDER.map(id => {
@@ -160,6 +166,9 @@ export function SettingsScreen({ navigation }: Props) {
                 return (
                   <Pressable
                     key={id}
+                    accessibilityRole="button"
+                    accessibilityLabel={CHARACTER_NAMES[id]}
+                    accessibilityState={{ selected: active, disabled: !unlocked }}
                     onPress={() =>
                       unlocked
                         ? actions.setCharacter(id)
@@ -178,8 +187,7 @@ export function SettingsScreen({ navigation }: Props) {
                       ) : null}
                       <ThemedText
                         variant="tiny"
-                        tone={active ? 'accent' : unlocked ? 'inkSoft' : 'inkFaint'}
-                        style={styles.charName}>
+                        tone={active ? 'accent' : unlocked ? 'inkSoft' : 'inkFaint'}>
                         {CHARACTER_NAMES[id]}
                       </ThemedText>
                     </View>
@@ -187,10 +195,10 @@ export function SettingsScreen({ navigation }: Props) {
                 );
               })}
             </View>
-          </Card>
+          </View>
 
           {/* Theme */}
-          <Card colors={colors}>
+          <View style={styles.card}>
             <RowLabel title="Theme" />
             <View style={styles.segment}>
               {THEME_OPTIONS.map(opt => {
@@ -199,10 +207,9 @@ export function SettingsScreen({ navigation }: Props) {
                   <Pressable
                     key={opt.key}
                     onPress={() => setMode(opt.key)}
-                    style={[
-                      styles.segmentBtn,
-                      active && { backgroundColor: colors.accent },
-                    ]}>
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    style={[styles.segmentBtn, active && { backgroundColor: colors.accent }]}>
                     <ThemedText variant="caption" tone={active ? 'onAccent' : 'inkSoft'}>
                       {opt.label}
                     </ThemedText>
@@ -210,10 +217,10 @@ export function SettingsScreen({ navigation }: Props) {
                 );
               })}
             </View>
-          </Card>
+          </View>
 
           {/* Distance unit */}
-          <Card colors={colors}>
+          <View style={styles.card}>
             <RowLabel title="Distance unit" />
             <View style={styles.segment}>
               {(['km', 'mi'] as const).map(u => {
@@ -222,18 +229,20 @@ export function SettingsScreen({ navigation }: Props) {
                   <Pressable
                     key={u}
                     onPress={() => actions.setUnit(u)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
                     style={[styles.segmentBtn, active && { backgroundColor: colors.accent }]}>
                     <ThemedText variant="caption" tone={active ? 'onAccent' : 'inkSoft'}>
-                      {u.toUpperCase()}
+                      {u}
                     </ThemedText>
                   </Pressable>
                 );
               })}
             </View>
-          </Card>
+          </View>
 
           {/* Milestone notifications */}
-          <Card colors={colors}>
+          <View style={styles.card}>
             <View style={styles.switchRow}>
               <RowLabel
                 title="Milestone notifications"
@@ -246,10 +255,10 @@ export function SettingsScreen({ navigation }: Props) {
                 thumbColor={settings.milestoneNotificationsEnabled ? colors.accent : colors.surface}
               />
             </View>
-          </Card>
+          </View>
 
           {/* Background sync */}
-          <Card colors={colors}>
+          <View style={styles.card}>
             <View style={styles.switchRow}>
               <RowLabel
                 title="Background sync"
@@ -264,23 +273,23 @@ export function SettingsScreen({ navigation }: Props) {
             </View>
             {settings.backgroundSyncEnabled ? (
               <>
-                <ThemedText variant="tiny" tone="inkFaint" style={styles.hcHint}>
+                <ThemedText variant="caption" tone="inkSoft" style={styles.hcHint}>
                   {'Checks run roughly every 30 min. Some phones (e.g. OPPO/ColorOS) ' +
                     'throttle background apps, so alerts may be delayed. If they don’t ' +
                     'arrive while the app is closed, allow Ring Journey to auto-start and ' +
                     'turn off battery optimization for it.'}
                 </ThemedText>
                 <Pressable onPress={() => Linking.openSettings().catch(() => {})} hitSlop={8}>
-                  <ThemedText variant="tiny" tone="accent" style={styles.hcLink}>
+                  <ThemedText variant="caption" tone="accent" style={styles.hcLink}>
                     Open app settings →
                   </ThemedText>
                 </Pressable>
               </>
             ) : null}
-          </Card>
+          </View>
 
           {/* Health Connect */}
-          <Card colors={colors}>
+          <View style={styles.card}>
             <RowLabel
               title="Health Connect"
               subtitle={availabilityLabel[health.availability ?? ''] ?? 'Checking…'}
@@ -301,19 +310,19 @@ export function SettingsScreen({ navigation }: Props) {
                 </ThemedText>
               </Pressable>
             </View>
-            <ThemedText variant="tiny" tone="inkFaint" style={styles.hcHint}>
+            <ThemedText variant="caption" tone="inkSoft" style={styles.hcHint}>
               {'Distance is read from Health Connect. If it stays at 0 km, set up your activity ' +
                 'app (e.g. Google Health) to write steps & distance into Health Connect:'}
             </ThemedText>
             <Pressable onPress={() => Linking.openURL(HEALTH_CONNECT_HELP_URL).catch(() => {})} hitSlop={8}>
-              <ThemedText variant="tiny" tone="accent" style={styles.hcLink}>
+              <ThemedText variant="caption" tone="accent" style={styles.hcLink}>
                 How to use Health Connect with Google Health →
               </ThemedText>
             </Pressable>
-          </Card>
+          </View>
 
           {/* Backup */}
-          <Card colors={colors}>
+          <View style={styles.card}>
             <RowLabel
               title="Backup"
               subtitle="Export your journey to a file, or import one on a new phone. All data stays on your device."
@@ -334,29 +343,31 @@ export function SettingsScreen({ navigation }: Props) {
                 </ThemedText>
               </Pressable>
             </View>
-          </Card>
+          </View>
 
           {/* Reset */}
-          <Card colors={colors}>
+          <View style={styles.card}>
             <RowLabel title="Reset journey" subtitle="Return to Bag End and start over" />
             <Pressable
               onPress={onReset}
+              accessibilityRole="button"
               style={({ pressed }) => [
                 styles.pill,
-                { backgroundColor: pressed ? colors.accentDeep : colors.accent, borderColor: colors.accentDeep },
+                { borderColor: colors.danger },
+                pressed && { backgroundColor: colors.surfaceAlt },
               ]}>
-              <ThemedText variant="caption" tone="onAccent">
+              <ThemedText variant="caption" tone="danger">
                 Reset
               </ThemedText>
             </Pressable>
-          </Card>
+          </View>
 
           {/* Info */}
           <View style={styles.info}>
             <ThemedText variant="caption" tone="inkSoft">
               {`Distance walked: ${formatDistance(walkedKm, settings.unit, 2)}`}
             </ThemedText>
-            <ThemedText variant="tiny" tone="inkFaint" style={styles.version}>
+            <ThemedText variant="tiny" tone="inkSoft" style={styles.version}>
               Ring Journey · all data stored on this device
             </ThemedText>
           </View>
@@ -366,39 +377,25 @@ export function SettingsScreen({ navigation }: Props) {
   );
 }
 
-function Card({ children, colors }: { children: React.ReactNode; colors: Palette }) {
-  return (
-    <View
-      // eslint-disable-next-line react-native/no-inline-styles
-      style={{
-        backgroundColor: colors.surface,
-        borderRadius: radii.md,
-        borderWidth: 1,
-        borderColor: colors.hairline,
-        padding: spacing.lg,
-        marginBottom: spacing.md,
-      }}>
-      {children}
-    </View>
-  );
-}
-
 function RowLabel({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    // eslint-disable-next-line react-native/no-inline-styles
-    <View style={{ flexShrink: 1 }}>
+    <View style={labelStyles.wrap}>
       <ThemedText variant="h2" tone="ink">
         {title}
       </ThemedText>
       {subtitle ? (
-    // eslint-disable-next-line react-native/no-inline-styles
-        <ThemedText variant="caption" tone="inkSoft" style={{ marginTop: 2, lineHeight: 17 }}>
+        <ThemedText variant="caption" tone="inkSoft" style={labelStyles.subtitle}>
           {subtitle}
         </ThemedText>
       ) : null}
     </View>
   );
 }
+
+const labelStyles = StyleSheet.create({
+  wrap: { flexShrink: 1 },
+  subtitle: { marginTop: 2, lineHeight: 17 },
+});
 
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
@@ -413,6 +410,14 @@ const makeStyles = (c: Palette) =>
     },
     back: { marginRight: spacing.sm, padding: spacing.xs },
     content: { padding: spacing.lg, paddingBottom: spacing.xxl },
+    card: {
+      backgroundColor: c.surface,
+      borderRadius: radii.md,
+      borderWidth: 1,
+      borderColor: c.hairline,
+      padding: spacing.lg,
+      marginBottom: spacing.md,
+    },
     journeyRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md },
     playBtn: {
       flexDirection: 'row',
@@ -445,7 +450,6 @@ const makeStyles = (c: Palette) =>
       marginTop: spacing.xs,
       gap: 2,
     },
-    charName: {},
     backupRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
     segment: {
       flexDirection: 'row',
@@ -457,7 +461,12 @@ const makeStyles = (c: Palette) =>
       alignSelf: 'flex-start',
     },
     segmentBtn: { paddingVertical: spacing.sm, paddingHorizontal: spacing.lg },
-    switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    switchRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+    },
     pill: {
       alignSelf: 'flex-start',
       marginTop: spacing.md,
@@ -475,7 +484,7 @@ const makeStyles = (c: Palette) =>
       flexWrap: 'wrap',
       marginTop: spacing.sm,
     },
-    hcHint: { marginTop: spacing.md, lineHeight: 16 },
+    hcHint: { marginTop: spacing.md, lineHeight: 17 },
     hcLink: { marginTop: spacing.sm },
     info: { marginTop: spacing.sm, paddingHorizontal: spacing.xs },
     version: { marginTop: spacing.sm },

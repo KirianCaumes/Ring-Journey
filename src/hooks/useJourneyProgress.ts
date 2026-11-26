@@ -9,7 +9,6 @@ import { loadCachedKm, saveCachedKm } from '../storage/distanceCache';
 export interface JourneyProgressHook {
   walkedKm: number;
   progress: ProgressResult;
-  loading: boolean;
   /** True once at least one distance read has succeeded (0 km counts). */
   hasRead: boolean;
   error: string | null;
@@ -30,7 +29,6 @@ export function useJourneyProgress(
   playing: boolean,
 ): JourneyProgressHook {
   const [walkedKm, setWalkedKm] = useState(0);
-  const [loading, setLoading] = useState(false);
   const [hasRead, setHasRead] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lastKm = useRef(0);
@@ -43,7 +41,6 @@ export function useJourneyProgress(
   const refresh = useCallback(async () => {
     if (!enabled) return;
     const my = ++gen.current;
-    setLoading(true);
     setError(null);
     try {
       const km = await computeJourneyDistanceKm(sessions, hc);
@@ -57,8 +54,6 @@ export function useJourneyProgress(
       if (my !== gen.current) return;
       setError(e instanceof Error ? e.message : String(e));
       setWalkedKm(lastKm.current); // keep last good value
-    } finally {
-      if (my === gen.current) setLoading(false);
     }
   }, [sessions, hc, enabled]);
 
@@ -98,5 +93,5 @@ export function useJourneyProgress(
 
   const progress = useMemo(() => computeProgress(walkedKm), [walkedKm]);
 
-  return { walkedKm, progress, loading, hasRead, error, refresh };
+  return { walkedKm, progress, hasRead, error, refresh };
 }

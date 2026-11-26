@@ -8,6 +8,7 @@ import {
   StatusBar,
   StyleSheet,
   View,
+  ViewToken,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -41,13 +42,16 @@ const SECTIONS: SectionData[] = STAGES.map(stage => ({
   data: MILEPOSTS.filter(m => m.stage === stage.stage),
 }));
 
-// id -> position for auto-scroll
+// id -> position for "jump to current"
 const LOCATION: Record<string, { sectionIndex: number; itemIndex: number }> = {};
 SECTIONS.forEach((s, sectionIndex) =>
   s.data.forEach((m, itemIndex) => {
     LOCATION[m.id] = { sectionIndex, itemIndex };
   }),
 );
+
+// A row peeking in at the edge doesn't count as "on screen".
+const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 
 export function TimelineScreen({ navigation }: TimelineScreenProps) {
   const { progress, playing, health, state, refreshDistance } = useJourney();
@@ -85,27 +89,63 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
   const scrolledRef = useRef(false);
   const headerHeight = useRef(180); // measured via onLayout; fallback until then
 
-  const scrollToCurrent = useCallback(
-    (animated: boolean) => {
-      if (!currentId) return;
-      const loc = LOCATION[currentId];
-      if (!loc) return;
-      try {
-        listRef.current?.scrollToLocation({
-          sectionIndex: loc.sectionIndex,
-          // A section's sticky header is index 0, so +1 targets the item itself.
-          itemIndex: loc.itemIndex + 1,
-          // Land the current step flush under the sticky StageHeader, which
-          // scrollToLocation already accounts for.
-          viewPosition: 0,
-          animated,
-        });
-      } catch {
-        /* handled by onScrollToIndexFailed */
-      }
+  // Hides the locate button while the current milepost is on screen; refs because the list wants a stable callback.
+  const [currentVisible, setCurrentVisible] = useState(false);
+  const currentIdRef = useRef(currentId);
+  currentIdRef.current = currentId;
+  const viewableIds = useRef(new Set<unknown>());
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      viewableIds.current = new Set(viewableItems.map(v => v.item?.id));
+      setCurrentVisible(viewableIds.current.has(currentIdRef.current));
     },
-    [currentId],
+    [],
   );
+  useEffect(() => {
+    setCurrentVisible(viewableIds.current.has(currentId));
+  }, [currentId]);
+
+  const scrollToCurrent = useCallback(() => {
+    const loc = currentId ? LOCATION[currentId] : undefined;
+    if (!loc) return;
+    listRef.current?.scrollToLocation({
+      sectionIndex: loc.sectionIndex,
+      // A section's sticky header is index 0, so +1 targets the item itself.
+      itemIndex: loc.itemIndex + 1,
+      // Land the current step flush under the sticky StageHeader, which
+      // scrollToLocation already accounts for.
+      viewPosition: 0,
+      animated: true,
+    });
+  }, [currentId]);
+
+  // scrollToLocation only reaches measured rows: for a farther one, jump to an estimate so it renders, then retry.
+  const retries = useRef(0);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const onScrollToIndexFailed = useCallback(
+    (info: { index: number; averageItemLength: number }) => {
+      if (retries.current <= 0) return;
+      retries.current -= 1;
+      listRef.current?.getScrollResponder()?.scrollTo({
+        y: headerHeight.current + info.averageItemLength * info.index,
+        animated: false,
+      });
+      retryTimer.current = setTimeout(scrollToCurrent, 100);
+    },
+    [scrollToCurrent],
+  );
+
+  const jumpToCurrent = useCallback(() => {
+    retries.current = 5;
+    scrollToCurrent();
+  }, [scrollToCurrent]);
+
+  const cancelJump = useCallback(() => {
+    retries.current = 0;
+    clearTimeout(retryTimer.current);
+  }, []);
+  useEffect(() => cancelJump, [cancelJump]);
 
   const scrollToTop = useCallback(() => {
     listRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated: true });
@@ -133,8 +173,8 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
     ({ item, index, section }: { item: Milepost; index: number; section: SectionData }) => (
       <MilepostNode
         milepost={item}
-        walkedKm={walkedKm}
-        currentId={currentId}
+        reached={item.absKm <= walkedKm}
+        isCurrent={item.id === currentId}
         unit={unit}
         character={character}
         isFirst={index === 0}
@@ -149,10 +189,15 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
       const { stage } = section;
       const stagePct = Math.max(0, Math.min(1, (walkedKm - stage.offsetKm) / stage.lengthKm));
       return (
-        <StageHeader stage={stage} stagePct={stagePct} reached={walkedKm >= stage.offsetKm} />
+        <StageHeader
+          stage={stage}
+          stagePct={stagePct}
+          reached={walkedKm >= stage.offsetKm}
+          unit={unit}
+        />
       );
     },
-    [walkedKm],
+    [walkedKm, unit],
   );
 
   const header = (
@@ -175,7 +220,7 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
   const footer = (
     <View style={[styles.footer, { minHeight: CONTROLS_CLEARANCE + insets.bottom }]}>
       <View style={[styles.footerRule, { backgroundColor: colors.hairline }]} />
-      <ThemedText variant="tiny" tone="inkFaint" style={styles.footerText}>
+      <ThemedText variant="caption" tone="inkSoft">
         The Road goes ever on and on…
       </ThemedText>
     </View>
@@ -206,21 +251,21 @@ export function TimelineScreen({ navigation }: TimelineScreenProps) {
               progressBackgroundColor={colors.headerBg}
             />
           }
-          extraData={`${walkedKm}|${currentId}|${unit}|${character}|${health.granted}`}
           initialNumToRender={20}
           windowSize={11}
           removeClippedSubviews
           onScroll={onScroll}
           scrollEventThrottle={16}
+          onScrollBeginDrag={cancelJump}
+          onViewableItemsChanged={onViewableItemsChanged}
+          viewabilityConfig={VIEWABILITY}
           style={[styles.list, { backgroundColor: colors.bg }]}
-          onScrollToIndexFailed={() => {
-            setTimeout(() => scrollToCurrent(true), 400);
-          }}
+          onScrollToIndexFailed={onScrollToIndexFailed}
         />
         <TimelineControls
-          onScrollCurrent={() => scrollToCurrent(true)}
+          onScrollCurrent={jumpToCurrent}
           onScrollTop={scrollToTop}
-          showCurrent={currentId != null}
+          showCurrent={currentId != null && !currentVisible}
           showTop={scrolled}
           bottomInset={insets.bottom}
         />
@@ -320,5 +365,4 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   footerRule: { width: 40, height: 1 },
-  footerText: { letterSpacing: 0.5 },
 });

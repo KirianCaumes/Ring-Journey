@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import {
   HCAvailability,
@@ -63,12 +63,15 @@ export function useHealthConnect(hc: IHealthConnectService): HealthConnectHook {
     [hc],
   );
 
-  return {
-    availability,
-    granted,
-    checking,
-    refresh,
-    request,
-    openSettings: () => hc.openSettings(),
-  };
+  return useMemo(
+    () => ({
+      availability,
+      granted,
+      checking,
+      refresh,
+      request,
+      openSettings: () => hc.openSettings(),
+    }),
+    [availability, granted, checking, refresh, request, hc],
+  );
 }

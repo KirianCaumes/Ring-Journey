@@ -27,7 +27,4 @@ export const layout = {
   railGutter: 56, // left column width holding the rail + node dot/icon
   dotSize: 16,
   landmarkIconSize: 30,
-  markerSize: 26,
 } as const;
-
-export type Spacing = keyof typeof spacing;

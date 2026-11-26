@@ -17,6 +17,7 @@ export interface Palette {
   accentDeep: string; // pressed accent
   onAccent: string; // text/icon on an accent surface
   gold: string; // landmark flourishes
+  danger: string; // alerts + destructive actions (never stage-tinted)
   marker: string; // "you are here" ring
 }
 
@@ -34,6 +35,7 @@ export const lightColors: Palette = {
   accentDeep: '#24503c',
   onAccent: '#f4f7f3',
   gold: '#a9852f',
+  danger: '#b3261e',
   marker: '#2f6b4f',
 };
 
@@ -51,7 +53,6 @@ export const darkColors: Palette = {
   accentDeep: '#3c6b54',
   onAccent: '#0f1613',
   gold: '#c8a24c',
+  danger: '#f2877b',
   marker: '#6fae8b',
 };
-
-export type ColorName = keyof Palette;

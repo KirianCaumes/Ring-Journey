@@ -43,6 +43,6 @@ export class ErrorBoundary extends React.Component<React.PropsWithChildren, Stat
 
 const styles = StyleSheet.create({
   root: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  title: { fontFamily: fonts.display, fontSize: fontSizes.h1, letterSpacing: 0.5, textAlign: 'center' },
+  title: { fontFamily: fonts.display, fontSize: fontSizes.h1, textAlign: 'center' },
   message: { fontFamily: fonts.body, fontSize: fontSizes.body, marginTop: 8, textAlign: 'center', lineHeight: 22 },
 });

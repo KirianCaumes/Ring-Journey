@@ -9,7 +9,7 @@ Ring Journey is a **bare React Native 0.85 (TypeScript) Android app** that turns
 ```bash
 npm install --legacy-peer-deps   # the --legacy-peer-deps flag is required
 
-npm test                         # jest (19 suites)
+npm test                         # jest (18 suites)
 npx jest src/__tests__/progressEngine.test.ts   # a single suite
 npm test -- -t "overshoot"       # a single test by name
 npx tsc --noEmit                 # typecheck (not a package.json script — run directly)

@@ -52,8 +52,8 @@ function TimelineControlsBase({
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Jump to current position"
-          style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-          <Glyph name="locate" size={24} color={colors.accent} />
+          style={({ pressed }) => [styles.button, styles.primary, pressed && styles.pressed]}>
+          <Glyph name="locate" size={24} color={colors.onAccent} />
         </Pressable>
       ) : null}
       {showTop ? (
@@ -89,6 +89,7 @@ const makeStyles = (c: Palette) =>
       justifyContent: 'center',
       elevation: 3,
     },
+    primary: { backgroundColor: c.accent, borderColor: c.accentDeep },
     pressed: { opacity: 0.6 },
   });
 

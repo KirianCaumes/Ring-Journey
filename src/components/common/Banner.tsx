@@ -26,7 +26,7 @@ export function Banner({
 }: BannerProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const accent = tone === 'alert' ? colors.accent : colors.gold;
+  const accent = tone === 'alert' ? colors.danger : colors.gold;
   return (
     <View style={[styles.card, { borderColor: accent }]}>
       <View style={styles.headerRow}>
@@ -43,11 +43,12 @@ export function Banner({
       {actionLabel && onAction ? (
         <Pressable
           onPress={onAction}
+          accessibilityRole="button"
           style={({ pressed }) => [
             styles.action,
-            { backgroundColor: pressed ? colors.accentDeep : accent },
+            { backgroundColor: pressed ? colors.accentDeep : colors.accent },
           ]}>
-          <ThemedText variant="caption" tone="onAccent" style={styles.actionText}>
+          <ThemedText variant="caption" tone="onAccent">
             {actionLabel}
           </ThemedText>
         </Pressable>
@@ -73,9 +74,8 @@ const makeStyles = (c: Palette) =>
     action: {
       alignSelf: 'flex-start',
       marginTop: spacing.md,
-      paddingVertical: spacing.xs + 2,
+      paddingVertical: spacing.sm,
       paddingHorizontal: spacing.md,
       borderRadius: radii.sm,
     },
-    actionText: { letterSpacing: 0.5 },
   });

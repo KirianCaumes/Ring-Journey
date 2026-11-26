@@ -20,8 +20,8 @@ import { formatDistance } from '../../utils/format';
 
 export interface MilepostNodeProps {
   milepost: Milepost;
-  walkedKm: number;
-  currentId: string | null;
+  reached: boolean;
+  isCurrent: boolean;
   unit: DistanceUnit;
   character: CharacterId;
   isFirst: boolean;
@@ -33,8 +33,8 @@ const MARKER_SIZE = 34;
 
 function MilepostNodeBase({
   milepost,
-  walkedKm,
-  currentId,
+  reached,
+  isCurrent,
   unit,
   character,
   isFirst,
@@ -43,11 +43,8 @@ function MilepostNodeBase({
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
-  const isCurrent = milepost.id === currentId;
-  const reached = milepost.absKm <= walkedKm;
   const isUpcoming = !reached;
 
-  const textTone = isUpcoming ? 'inkFaint' : 'ink';
   // Solid (non-alpha) colour for upcoming icons: a semi-transparent stroke
   // darkens wherever paths cross, which read as muddy overlaps.
   const iconColor = isUpcoming ? colors.textSoft : colors.text;
@@ -83,12 +80,12 @@ function MilepostNodeBase({
       </View>
 
       <View style={styles.content}>
-        <ThemedText variant="tiny" tone={isUpcoming ? 'inkFaint' : 'accent'} style={styles.km}>
-          {formatDistance(milepost.absKm, unit).toUpperCase()}
+        <ThemedText variant="caption" tone={isUpcoming ? 'inkSoft' : 'accent'} style={styles.km}>
+          {formatDistance(milepost.absKm, unit)}
         </ThemedText>
         <ThemedText
           variant={milepost.landmark ? 'h2' : 'body'}
-          tone={textTone}
+          tone={isUpcoming ? 'inkSoft' : 'ink'}
           numberOfLines={3}
           style={milepost.interpolated ? styles.faintItalic : undefined}>
           {milepost.description}

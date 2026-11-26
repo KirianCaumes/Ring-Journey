@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from './keys';
 import { JourneyState, SCHEMA_VERSION, ThemeMode, CharacterId } from './types';
 import { emptyState, normalizeSessions } from './sessions';
+import { CHARACTER_ORDER } from '../data/characters';
 
 export interface StorageService {
   load(): Promise<JourneyState>;
@@ -30,18 +31,6 @@ export function createStorageService(): StorageService {
 }
 
 const THEME_MODES: ThemeMode[] = ['system', 'light', 'dark'];
-const CHARACTERS: CharacterId[] = [
-  'frodo',
-  'sam',
-  'merry',
-  'pippin',
-  'gandalf',
-  'aragorn',
-  'boromir',
-  'legolas',
-  'gimli',
-  'gollum',
-];
 
 /** Repair shape from older/partial data and re-normalize sessions. */
 export function migrate(state: unknown): JourneyState {
@@ -49,7 +38,7 @@ export function migrate(state: unknown): JourneyState {
   const themeMode = THEME_MODES.includes(s.settings?.themeMode as ThemeMode)
     ? (s.settings!.themeMode as ThemeMode)
     : 'system';
-  const character = CHARACTERS.includes(s.settings?.character as CharacterId)
+  const character = CHARACTER_ORDER.includes(s.settings?.character as CharacterId)
     ? (s.settings!.character as CharacterId)
     : 'frodo';
   const watermark = s.settings?.milestoneWatermarkKm;

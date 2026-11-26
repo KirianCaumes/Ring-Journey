@@ -1,9 +1,5 @@
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-} from 'react';
+import React, { createContext, useContext, useEffect, useMemo } from 'react';
+import { useColorScheme } from 'react-native';
 import { useJourneyState, JourneyActions } from './useJourneyState';
 import { useHealthConnect, HealthConnectHook } from './useHealthConnect';
 import { useJourneyProgress } from './useJourneyProgress';
@@ -13,7 +9,10 @@ import { IHealthConnectService } from '../services/healthConnect/IHealthConnectS
 import { NotificationService } from '../services/notifications/NotificationService';
 import { INotificationService } from '../services/notifications/INotificationService';
 import { ProgressResult } from '../progress/progressEngine';
-import { JourneyState } from '../storage/types';
+import { JourneySession, JourneyState } from '../storage/types';
+import { Theme, ThemeContext } from '../theme/useTheme';
+import { lightColors, darkColors } from '../theme/palette';
+import { stageTint } from '../theme/stageTint';
 import { scheduleBackgroundSync } from '../services/backgroundSync/backgroundFetch';
 
 export interface JourneyContextValue {
@@ -25,12 +24,13 @@ export interface JourneyContextValue {
   notifications: INotificationService;
   progress: ProgressResult;
   walkedKm: number;
-  loadingDistance: boolean;
   distanceError: string | null;
   refreshDistance: () => Promise<void>;
 }
 
 const JourneyContext = createContext<JourneyContextValue | null>(null);
+
+const NO_SESSIONS: JourneySession[] = [];
 
 export interface JourneyProviderProps {
   children: React.ReactNode;
@@ -53,15 +53,15 @@ export function JourneyProvider({ children, service, notifications }: JourneyPro
   const { state, loaded, playing, actions } = useJourneyState();
   const health = useHealthConnect(hc);
 
-  const sessions = state?.sessions ?? [];
-  const enabled = health.availability === 'available' && health.granted;
-  const { walkedKm, progress, loading, hasRead, error, refresh } =
-    useJourneyProgress(sessions, hc, enabled, playing);
-
-  // Re-read distance once permission is freshly granted.
-  useEffect(() => {
-    if (enabled) refresh();
-  }, [enabled, refresh]);
+  const sessions = state?.sessions ?? NO_SESSIONS;
+  // Before the stored sessions load, a read would report (and cache) 0 km.
+  const enabled = loaded && health.availability === 'available' && health.granted;
+  const { walkedKm, progress, hasRead, error, refresh } = useJourneyProgress(
+    sessions,
+    hc,
+    enabled,
+    playing,
+  );
 
   // Keep the periodic background-sync job aligned with the setting.
   const backgroundSyncEnabled = state?.settings.backgroundSyncEnabled ?? false;
@@ -90,14 +90,32 @@ export function JourneyProvider({ children, service, notifications }: JourneyPro
       notifications: notifier,
       progress,
       walkedKm,
-      loadingDistance: loading,
       distanceError: error,
       refreshDistance: refresh,
     }),
-    [loaded, state, playing, actions, health, notifier, progress, walkedKm, loading, error, refresh],
+    [loaded, state, playing, actions, health, notifier, progress, walkedKm, error, refresh],
   );
 
-  return <JourneyContext.Provider value={value}>{children}</JourneyContext.Provider>;
+  const system = useColorScheme();
+  const mode = state?.settings.themeMode ?? 'system';
+  const scheme = mode === 'system' ? (system === 'dark' ? 'dark' : 'light') : mode;
+  const stage = progress.currentStage.stage;
+  const theme = useMemo<Theme>(
+    () => ({
+      // Shift the accent to match where the traveller currently is on the road.
+      colors: stageTint(scheme === 'dark' ? darkColors : lightColors, scheme, stage),
+      scheme,
+      mode,
+      setMode: actions.setThemeMode,
+    }),
+    [scheme, stage, mode, actions],
+  );
+
+  return (
+    <JourneyContext.Provider value={value}>
+      <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
+    </JourneyContext.Provider>
+  );
 }
 
 export function useJourney(): JourneyContextValue {

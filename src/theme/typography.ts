@@ -17,12 +17,5 @@ export const fontSizes = {
   h2: 18,
   body: 15,
   caption: 12,
-  tiny: 10,
+  tiny: 11,
 } as const;
-
-export const typography = {
-  fonts,
-  sizes: fontSizes,
-} as const;
-
-export type FontName = keyof typeof fonts;

@@ -15,7 +15,7 @@ export interface CharacterSpriteProps {
   size?: number;
 }
 
-export function CharacterSprite({ character, size = 28 }: CharacterSpriteProps) {
+function CharacterSpriteBase({ character, size = 28 }: CharacterSpriteProps) {
   const { grid, legend } = SPRITES[character];
   const cells: React.ReactNode[] = [];
   for (let r = 0; r < grid.length; r++) {
@@ -35,3 +35,5 @@ export function CharacterSprite({ character, size = 28 }: CharacterSpriteProps) 
     </Svg>
   );
 }
+
+export const CharacterSprite = React.memo(CharacterSpriteBase);

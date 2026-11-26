@@ -7,7 +7,7 @@ import { DistanceUnit } from '../../storage/types';
 import { useTheme } from '../../theme/useTheme';
 import { Palette } from '../../theme/palette';
 import { spacing, radii } from '../../theme/spacing';
-import { formatDistance, formatPercent, locationLine } from '../../utils/format';
+import { formatDistance, formatPercent, locationLine, shortName } from '../../utils/format';
 
 export interface JourneyHeaderProps {
   progress: ProgressResult;
@@ -28,7 +28,8 @@ export function JourneyHeader({
 }: JourneyHeaderProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const { walkedKm, totalKm, overallPct, lastPassed, next, isComplete } = progress;
+  const { walkedKm, totalKm, overallPct, lastPassed, next, distanceToNextKm, isComplete } =
+    progress;
 
   const statusLabel = !started ? 'Not started' : playing ? 'Walking' : 'Paused';
 
@@ -41,12 +42,16 @@ export function JourneyHeader({
         <Pressable
           onPress={onShare}
           hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Share progress"
           style={({ pressed }) => [styles.gear, pressed && { opacity: 0.6 }]}>
           <Glyph name="share" size={22} color={colors.text} />
         </Pressable>
         <Pressable
           onPress={onOpenSettings}
           hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
           style={({ pressed }) => [styles.gear, pressed && { opacity: 0.6 }]}>
           <Glyph name="cog" size={24} color={colors.text} />
         </Pressable>
@@ -66,13 +71,19 @@ export function JourneyHeader({
         <ThemedText variant="caption" tone="inkSoft">
           {statusLabel}
         </ThemedText>
-        <ThemedText variant="caption" tone="inkFaint" style={styles.location} numberOfLines={1}>
+        <ThemedText variant="caption" tone="inkSoft" style={styles.location} numberOfLines={1}>
           {`· ${locationLine(lastPassed, next, isComplete)}`}
         </ThemedText>
       </View>
 
+      {next && distanceToNextKm != null ? (
+        <ThemedText variant="caption" tone="inkSoft" style={styles.next} numberOfLines={1}>
+          {`${formatDistance(distanceToNextKm, unit, 1)} to ${shortName(next)}`}
+        </ThemedText>
+      ) : null}
+
       <View style={styles.track}>
-        <View style={[styles.fill, { width: `${Math.round(overallPct * 100)}%` }]} />
+        <View style={[styles.fill, { width: `${overallPct * 100}%` }]} />
       </View>
     </View>
   );
@@ -94,6 +105,7 @@ const makeStyles = (c: Palette) =>
     metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
     statusDot: { width: 8, height: 8, borderRadius: 4, marginRight: spacing.xs },
     location: { marginLeft: spacing.xs, flexShrink: 1 },
+    next: { marginTop: 2 },
     track: {
       height: 6,
       borderRadius: radii.pill,
